@@ -31,7 +31,7 @@ jobs:
       - name: Compilar mod
         run: |
           cd source/demonio-cabra
-          gradle build
+          gradle --no-daemon --max-workers=1 -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=1G" build
 
       - name: Guardar JAR
         uses: actions/upload-artifact@v4
