@@ -13,7 +13,7 @@ jobs:
         with:
           gradle-version: '7.6'
       - run: unzip -o '*.zip'
-      - run: gradle build
+      - run: gradle build -Dorg.gradle.jvmargs=-Xmx3g
         working-directory: demonio-cabra
       - uses: actions/upload-artifact@v4
         with:
