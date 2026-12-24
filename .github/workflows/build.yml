@@ -24,49 +24,67 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Buscar y preparar proyecto
+      - name: Buscar proyecto
         run: |
-          PROJECT_FILE=$(find . -type f -name build.gradle \
+          PROJECT_FILE=$(find . -name build.gradle \
             -not -path './.git/*' -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            ZIP_FILE=$(find . -type f -iname '*.zip' \
+            ZIP_FILE=$(find . -iname '*.zip' \
               -not -path './.git/*' -print -quit)
 
             if [ -z "$ZIP_FILE" ]; then
-              echo "ERROR: No hay proyecto ni ZIP."
+              echo "No se encontró el proyecto."
               exit 1
             fi
 
-            mkdir -p extracted
+            mkdir extracted
             unzip -q "$ZIP_FILE" -d extracted
 
-            PROJECT_FILE=$(find extracted -type f \
-              -name build.gradle -print -quit)
+            PROJECT_FILE=$(find extracted -name build.gradle \
+              -print -quit)
           fi
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró build.gradle."
+            echo "No se encontró build.gradle."
             exit 1
           fi
 
           echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> "$GITHUB_ENV"
 
-      - name: Compilar mod
-        env:
-          GRADLE_OPTS: "-Xmx3g -XX:MaxMetaspaceSize=768m"
+      - name: Diagnosticar y compilar
         run: |
           cd "$PROJECT_DIR"
 
+          java -version
+          gradle --version
+
           gradle build \
             --no-daemon \
-            --max-workers=2 \
-            -Dorg.gradle.jvmargs="-Xmx3g -XX:MaxMetaspaceSize=768m -Dfile.encoding=UTF-8" \
-            --stacktrace
+            --max-workers=1 \
+            --console=plain \
+            --stacktrace \
+            --info > build.log 2>&1
 
-      - name: Guardar archivo JAR
+          RESULT=$?
+
+          echo "===== RESULTADO DE COMPILACION ====="
+          tail -n 200 build.log
+
+          exit $RESULT
+
+      - name: Guardar registros
+        if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: demonio-cabra-v28
+          name: registros-compilacion
+          path: '**/build.log'
+          if-no-files-found: warn
+
+      - name: Guardar mod
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: demonio-cabra
           path: '**/build/libs/*.jar'
           if-no-files-found: error
