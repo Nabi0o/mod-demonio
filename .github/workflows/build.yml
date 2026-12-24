@@ -1,5 +1,5 @@
 
-name: Compilar Mod Demonio Cabra
+name: Compilar Demonio Cabra Acechador
 
 on:
   push:
@@ -29,35 +29,33 @@ jobs:
 
       - name: Descomprimir proyecto
         run: |
-          unzip -o demonio-cabra-v25-grito-10x10.zip -d proyecto
+          unzip -o demonio-cabra-v25-acechador-1.19.2.zip -d proyecto
 
-      - name: Encontrar proyecto
+      - name: Buscar proyecto
         id: proyecto
         run: |
           BUILD_FILE=$(find proyecto -type f -name build.gradle | head -n 1)
 
           if [ -z "$BUILD_FILE" ]; then
-            echo "No se encontro build.gradle dentro del ZIP"
-            find proyecto -maxdepth 5 -type f
+            echo "ERROR: No se encontro build.gradle"
             exit 1
           fi
 
           PROJECT_DIR=$(dirname "$BUILD_FILE")
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-          echo "Proyecto encontrado: $PROJECT_DIR"
 
-      - name: Limpiar cache de Minecraft
+      - name: Limpiar cache
         run: |
           rm -rf ~/.gradle/caches/fabric-loom
-          rm -rf .gradle
+          rm -rf "${{ steps.proyecto.outputs.dir }}/.gradle"
 
       - name: Compilar mod
-        run: gradle --no-daemon --refresh-dependencies build --stacktrace
         working-directory: ${{ steps.proyecto.outputs.dir }}
+        run: gradle --no-daemon build --stacktrace
 
-      - name: Descargar archivo JAR
+      - name: Guardar archivo JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-1.19.2-Quilt
+          name: Demonio-Cabra-Acechador-1.19.2
           path: proyecto/**/build/libs/*.jar
           if-no-files-found: error
