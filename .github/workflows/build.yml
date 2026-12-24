@@ -24,29 +24,44 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Buscar proyecto
+      - name: Buscar y preparar proyecto
         run: |
-          echo "Buscando build.gradle..."
-          find . -name build.gradle -not -path '*/.gradle/*'
-
-      - name: Ejecutar compilación de Gradle
-        run: |
-          PROJECT_FILE=$(find . -name build.gradle -not -path '*/.gradle/*' -print -quit)
+          PROJECT_FILE=$(find . -type f -name build.gradle \
+            -not -path './.git/*' -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró build.gradle"
+            ZIP_FILE=$(find . -type f -iname '*.zip' \
+              -not -path './.git/*' -print -quit)
+
+            if [ -z "$ZIP_FILE" ]; then
+              echo "ERROR: No hay build.gradle ni ZIP."
+              ls -la
+              exit 1
+            fi
+
+            mkdir -p extracted
+            unzip -q "$ZIP_FILE" -d extracted
+
+            PROJECT_FILE=$(find extracted -type f \
+              -name build.gradle -print -quit)
+          fi
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: No se encontró build.gradle dentro del ZIP."
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
-          echo "Proyecto encontrado en: $PROJECT_DIR"
+          echo "Proyecto encontrado: $PROJECT_FILE"
+          echo "PROJECT_DIR=$(dirname "$PROJECT_FILE")" >> $GITHUB_ENV
 
+      - name: Compilar mod
+        run: |
           cd "$PROJECT_DIR"
           gradle build --no-daemon --stacktrace
 
-      - name: Guardar archivo JAR
+      - name: Guardar JAR
         uses: actions/upload-artifact@v4
         with:
-          name: demonio-cabra
+          name: demonio-cabra-v28
           path: '**/build/libs/*.jar'
           if-no-files-found: error
