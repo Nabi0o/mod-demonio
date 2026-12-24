@@ -1,3 +1,4 @@
+
 name: Compilar Mod Demonio Cabra
 
 on:
@@ -27,10 +28,11 @@ jobs:
           gradle-version: '7.6'
 
       - name: Compilar mod
+        working-directory: demonio-cabra
         run: gradle build
 
       - name: Guardar archivo JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-Minecraft-1.19.2-Quilt
-          path: build/libs/*.jar
+          name: Demonio-Cabra-1.19.2-Quilt
+          path: demonio-cabra/build/libs/*.jar
