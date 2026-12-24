@@ -27,35 +27,17 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Descomprimir proyecto
+      - name: Descomprimir archivo
         run: |
           unzip -o demonio-cabra-v25-acechador-1.19.2.zip -d proyecto
 
-      - name: Buscar proyecto
-        id: proyecto
-        run: |
-          BUILD_FILE=$(find proyecto -type f -name build.gradle | head -n 1)
-
-          if [ -z "$BUILD_FILE" ]; then
-            echo "ERROR: No se encontro build.gradle"
-            exit 1
-          fi
-
-          PROJECT_DIR=$(dirname "$BUILD_FILE")
-          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
-
-      - name: Limpiar cache
-        run: |
-          rm -rf ~/.gradle/caches/fabric-loom
-          rm -rf "${{ steps.proyecto.outputs.dir }}/.gradle"
-
       - name: Compilar mod
-        working-directory: ${{ steps.proyecto.outputs.dir }}
-        run: gradle --no-daemon build --stacktrace
+        working-directory: proyecto/demonio-cabra
+        run: gradle --no-daemon build
 
-      - name: Guardar archivo JAR
+      - name: Guardar JAR
         uses: actions/upload-artifact@v4
         with:
           name: Demonio-Cabra-Acechador-1.19.2
-          path: proyecto/**/build/libs/*.jar
+          path: proyecto/demonio-cabra/build/libs/*.jar
           if-no-files-found: error
