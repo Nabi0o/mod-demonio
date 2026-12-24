@@ -13,7 +13,7 @@ jobs:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar codigo
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
       - name: Instalar Java 17
@@ -27,25 +27,22 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Buscar proyecto
-        id: proyecto
-        shell: bash
+      - name: Descomprimir proyecto
         run: |
-          echo "Buscando build.gradle..."
-          find . -type f -name "build.gradle" \
-            -not -path "*/.gradle/*" -print
+          unzip -o demonio-cabra-v25-grito-10x10.zip -d proyecto
 
-          PROJECT_FILE=$(find . -type f -name "build.gradle" \
-            -not -path "*/.gradle/*" | head -n 1)
+      - name: Encontrar proyecto
+        id: proyecto
+        run: |
+          BUILD_FILE=$(find proyecto -type f -name build.gradle | head -n 1)
 
-          if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No existe build.gradle en el repositorio."
-            echo "Archivos encontrados:"
-            find . -maxdepth 6 -type f | head -n 100
+          if [ -z "$BUILD_FILE" ]; then
+            echo "No se encontro build.gradle dentro del ZIP"
+            find proyecto -maxdepth 5 -type f
             exit 1
           fi
 
-          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          PROJECT_DIR=$(dirname "$BUILD_FILE")
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Proyecto encontrado: $PROJECT_DIR"
 
@@ -53,9 +50,9 @@ jobs:
         run: gradle build
         working-directory: ${{ steps.proyecto.outputs.dir }}
 
-      - name: Guardar archivo JAR
+      - name: Descargar archivo JAR
         uses: actions/upload-artifact@v4
         with:
           name: Demonio-Cabra-1.19.2-Quilt
-          path: '**/build/libs/*.jar'
+          path: proyecto/**/build/libs/*.jar
           if-no-files-found: error
