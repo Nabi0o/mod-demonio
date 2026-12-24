@@ -46,8 +46,13 @@ jobs:
           echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
           echo "Proyecto encontrado: $PROJECT_DIR"
 
+      - name: Limpiar cache de Minecraft
+        run: |
+          rm -rf ~/.gradle/caches/fabric-loom
+          rm -rf .gradle
+
       - name: Compilar mod
-        run: gradle build
+        run: gradle --no-daemon --refresh-dependencies build --stacktrace
         working-directory: ${{ steps.proyecto.outputs.dir }}
 
       - name: Descargar archivo JAR
