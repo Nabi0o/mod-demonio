@@ -9,10 +9,6 @@ jobs:
   build:
     runs-on: ubuntu-latest
 
-    defaults:
-      run:
-        working-directory: demonio-cabra
-
     steps:
       - name: Descargar repositorio
         uses: actions/checkout@v4
@@ -28,18 +24,29 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Comprobar archivos
+      - name: Buscar proyecto
         run: |
-          echo "Comprobando proyecto..."
-          ls -la
-          test -f build.gradle
+          echo "Buscando build.gradle..."
+          find . -name build.gradle -not -path '*/.gradle/*'
 
       - name: Ejecutar compilación de Gradle
-        run: gradle build --no-daemon --stacktrace
+        run: |
+          PROJECT_FILE=$(find . -name build.gradle -not -path '*/.gradle/*' -print -quit)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: No se encontró build.gradle"
+            exit 1
+          fi
+
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "Proyecto encontrado en: $PROJECT_DIR"
+
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon --stacktrace
 
       - name: Guardar archivo JAR
         uses: actions/upload-artifact@v4
         with:
           name: demonio-cabra
-          path: demonio-cabra/build/libs/*.jar
+          path: '**/build/libs/*.jar'
           if-no-files-found: error
