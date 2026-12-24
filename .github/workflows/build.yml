@@ -27,21 +27,31 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Encontrar proyecto y compilar
+      - name: Buscar proyecto
+        id: proyecto
+        shell: bash
         run: |
-          if [ -f "build.gradle" ]; then
-            PROJECT_DIR="."
-          elif [ -f "demonio-cabra/build.gradle" ]; then
-            PROJECT_DIR="demonio-cabra"
-          else
-            echo "ERROR: No se encontro build.gradle"
-            find . -maxdepth 4 -name build.gradle
+          echo "Buscando build.gradle..."
+          find . -type f -name "build.gradle" \
+            -not -path "*/.gradle/*" -print
+
+          PROJECT_FILE=$(find . -type f -name "build.gradle" \
+            -not -path "*/.gradle/*" | head -n 1)
+
+          if [ -z "$PROJECT_FILE" ]; then
+            echo "ERROR: No existe build.gradle en el repositorio."
+            echo "Archivos encontrados:"
+            find . -maxdepth 6 -type f | head -n 100
             exit 1
           fi
 
-          echo "Proyecto encontrado en: $PROJECT_DIR"
-          cd "$PROJECT_DIR"
-          gradle build
+          PROJECT_DIR=$(dirname "$PROJECT_FILE")
+          echo "dir=$PROJECT_DIR" >> "$GITHUB_OUTPUT"
+          echo "Proyecto encontrado: $PROJECT_DIR"
+
+      - name: Compilar mod
+        run: gradle build
+        working-directory: ${{ steps.proyecto.outputs.dir }}
 
       - name: Guardar archivo JAR
         uses: actions/upload-artifact@v4
