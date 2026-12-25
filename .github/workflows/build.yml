@@ -1,5 +1,5 @@
 
-name: Build Demonio Cabra
+name: Build Demonio Cabra v44
 
 'on':
   push:
@@ -19,17 +19,17 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Descomprimir ZIP v42
+      - name: Descomprimir proyecto v44
         run: |
           mkdir -p extracted
-          unzip -o demonio-cabra-v42-fix-cabeza-1.19.2.zip -d extracted
+          unzip -o demonio-cabra-v44-coloso-1.19.2.zip -d extracted
 
       - name: Encontrar proyecto
         run: |
-          PROJECT=$(find extracted \( -name build.gradle -o -name build.gradle.kts \) -print -quit)
+          PROJECT=$(find extracted -name build.gradle -print -quit)
 
           if [ -z "$PROJECT" ]; then
-            echo "No se encontró build.gradle"
+            echo "ERROR: No se encontró build.gradle"
             exit 1
           fi
 
@@ -41,12 +41,16 @@ jobs:
           gradle-version: '7.6'
 
       - name: Compilar mod
-        run: gradle --no-daemon -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=768m" -Dorg.gradle.workers.max=2 build
+        run: |
+          gradle --no-daemon \
+            -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=768m" \
+            -Dorg.gradle.workers.max=2 \
+            build
         working-directory: ${{ env.PROJECT_DIR }}
 
-      - name: Guardar JAR
+      - name: Guardar archivo JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-1.19.2
+          name: Demonio-Cabra-v44-1.19.2
           path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
