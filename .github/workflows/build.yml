@@ -19,18 +19,20 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Descomprimir ZIP
+      - name: Descomprimir ZIP v42
         run: |
           mkdir -p extracted
-          unzip -o demonio-cabra-v41-cabeza-dos-muertes-1.19.2.zip -d extracted
+          unzip -o demonio-cabra-v42-fix-cabeza-1.19.2.zip -d extracted
 
       - name: Encontrar proyecto
         run: |
-          PROJECT=$(find extracted -name build.gradle -o -name build.gradle.kts | head -n 1)
+          PROJECT=$(find extracted \( -name build.gradle -o -name build.gradle.kts \) -print -quit)
+
           if [ -z "$PROJECT" ]; then
             echo "No se encontró build.gradle"
             exit 1
           fi
+
           echo "PROJECT_DIR=$(dirname "$PROJECT")" >> $GITHUB_ENV
 
       - name: Configurar Gradle
@@ -38,13 +40,8 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Preparar memoria
-        run: |
-          echo "org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=768m" > "$PROJECT_DIR/gradle.properties"
-          echo "org.gradle.workers.max=2" >> "$PROJECT_DIR/gradle.properties"
-
       - name: Compilar mod
-        run: gradle --no-daemon build
+        run: gradle --no-daemon -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=768m" -Dorg.gradle.workers.max=2 build
         working-directory: ${{ env.PROJECT_DIR }}
 
       - name: Guardar JAR
