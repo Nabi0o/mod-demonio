@@ -4,13 +4,14 @@ name: Compilar Demonio Cabra v45 Payaso
 on:
   workflow_dispatch:
   push:
-    branches:
-      - main
-      - master
+    branches: [main, master]
 
 jobs:
   construir:
     runs-on: ubuntu-latest
+
+    env:
+      GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
 
     steps:
       - name: Descargar repositorio
@@ -22,7 +23,7 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Descomprimir ZIP
+      - name: Descomprimir proyecto
         run: |
           mkdir -p extracted
           unzip -o demonio-cabra-v45-payaso-1_19_2.zip -d extracted
@@ -32,19 +33,22 @@ jobs:
         with:
           gradle-version: '7.6'
 
-      - name: Construir mod
+      - name: Compilar mod
         run: |
           cd extracted/demonio-cabra
-          gradle clean build --no-daemon
+          gradle clean build \
+            --no-daemon \
+            --max-workers=2 \
+            -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
 
-      - name: Comprobar JAR
+      - name: Verificar JAR
         run: |
-          ls -lah extracted/demonio-cabra/build/libs/
-          test -f extracted/demonio-cabra/build/libs/demonio-cabra-45.0.0.jar
+          find extracted/demonio-cabra/build/libs \
+            -maxdepth 1 -name "*.jar" -type f
 
-      - name: Descargar JAR
+      - name: Subir JAR
         uses: actions/upload-artifact@v4
         with:
           name: Demonio-Cabra-v45-Payaso
-          path: extracted/demonio-cabra/build/libs/demonio-cabra-45.0.0.jar
+          path: extracted/demonio-cabra/build/libs/*.jar
           if-no-files-found: error
