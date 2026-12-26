@@ -1,9 +1,10 @@
+name: Compilar Demonio Cabra 1.19.2
 
-name: Build Demonio Cabra v44
-
-'on':
-  push:
+on:
   workflow_dispatch:
+  push:
+    branches:
+      - main
 
 jobs:
   build:
@@ -13,44 +14,52 @@ jobs:
       - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar Java 17
-        uses: actions/setup-java@v5
+      - name: Preparar Java 17
+        uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Descomprimir proyecto v44
+      - name: Descomprimir proyecto
         run: |
           mkdir -p extracted
-          unzip -o demonio-cabra-v44-coloso-1.19.2.zip -d extracted
 
-      - name: Encontrar proyecto
-        run: |
-          PROJECT=$(find extracted -name build.gradle -print -quit)
+          ZIP_FILE=$(find . -maxdepth 2 -type f -name "*.zip" | head -n 1)
 
-          if [ -z "$PROJECT" ]; then
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No se encontró el ZIP"
+            exit 1
+          fi
+
+          unzip -q "$ZIP_FILE" -d extracted
+
+          PROJECT_DIR=$(find extracted -name build.gradle -printf '%h\n' | head -n 1)
+
+          if [ -z "$PROJECT_DIR" ]; then
             echo "ERROR: No se encontró build.gradle"
             exit 1
           fi
 
-          echo "PROJECT_DIR=$(dirname "$PROJECT")" >> $GITHUB_ENV
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
-          gradle-version: '7.6'
+          gradle-version: '8.1.1'
 
       - name: Compilar mod
         run: |
-          gradle --no-daemon \
-            -Dorg.gradle.jvmargs="-Xmx3G -XX:MaxMetaspaceSize=768m" \
-            -Dorg.gradle.workers.max=2 \
-            build
-        working-directory: ${{ env.PROJECT_DIR }}
+          cd "$PROJECT_DIR"
+          gradle build --no-daemon
 
-      - name: Guardar archivo JAR
+      - name: Verificar archivos JAR
+        run: |
+          find "$PROJECT_DIR/build/libs" -name "*.jar" -type f
+
+      - name: Subir mod terminado
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-v44-1.19.2
-          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
+          name: Demonio-Cabra-1.19.2
+          path: |
+            ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
