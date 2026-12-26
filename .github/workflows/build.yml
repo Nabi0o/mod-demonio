@@ -12,19 +12,24 @@ jobs:
 
     steps:
       - name: Descargar repositorio
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Preparar Java 17
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
+
+      - name: Configurar Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.1.1'
 
       - name: Descomprimir proyecto
         run: |
           mkdir -p extracted
 
-          ZIP_FILE=$(find . -maxdepth 2 -type f -name "*.zip" | head -n 1)
+          ZIP_FILE=$(find . -maxdepth 3 -type f -name "*.zip" | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
             echo "ERROR: No se encontró el ZIP"
@@ -33,33 +38,50 @@ jobs:
 
           unzip -q "$ZIP_FILE" -d extracted
 
-          PROJECT_DIR=$(find extracted -name build.gradle -printf '%h\n' | head -n 1)
+          PROJECT_DIR=$(find extracted \
+            \( -name build.gradle -o -name build.gradle.kts \) \
+            -printf '%h\n' | head -n 1)
 
           if [ -z "$PROJECT_DIR" ]; then
-            echo "ERROR: No se encontró build.gradle"
+            echo "ERROR: No se encontró el proyecto Gradle"
             exit 1
           fi
 
           echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
 
-      - name: Configurar Gradle
-        uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.1.1'
+      - name: Optimizar memoria Java
+        run: |
+          cat > "$PROJECT_DIR/gradle.properties" <<'EOF'
+          org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -Dfile.encoding=UTF-8
+          org.gradle.workers.max=2
+          org.gradle.parallel=false
+          org.gradle.daemon=false
+          EOF
 
       - name: Compilar mod
         run: |
           cd "$PROJECT_DIR"
-          gradle build --no-daemon
 
-      - name: Verificar archivos JAR
+          if [ -f gradlew ]; then
+            chmod +x gradlew
+            ./gradlew build --no-daemon --max-workers=2
+          else
+            gradle build --no-daemon --max-workers=2
+          fi
+
+      - name: Comprobar JAR
         run: |
-          find "$PROJECT_DIR/build/libs" -name "*.jar" -type f
+          find "$PROJECT_DIR/build/libs" -type f -name "*.jar"
 
-      - name: Subir mod terminado
+          if ! find "$PROJECT_DIR/build/libs" \
+            -type f -name "*.jar" | grep -q .; then
+            echo "ERROR: No se generó ningún JAR"
+            exit 1
+          fi
+
+      - name: Descargar mod compilado
         uses: actions/upload-artifact@v4
         with:
           name: Demonio-Cabra-1.19.2
-          path: |
-            ${{ env.PROJECT_DIR }}/build/libs/*.jar
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
