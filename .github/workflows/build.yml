@@ -1,17 +1,16 @@
 
-name: Compilar Demonio Cabra v45 Payaso
+name: Compilar Demonio Cabra v45 - Fragmento 5
 
 on:
   workflow_dispatch:
   push:
-    branches: [main, master]
+    branches:
+      - main
+      - master
 
 jobs:
   construir:
     runs-on: ubuntu-latest
-
-    env:
-      GRADLE_OPTS: "-Xmx4g -XX:MaxMetaspaceSize=1g"
 
     steps:
       - name: Descargar repositorio
@@ -26,29 +25,38 @@ jobs:
       - name: Descomprimir proyecto
         run: |
           mkdir -p extracted
-          unzip -o demonio-cabra-v45-payaso-1_19_2.zip -d extracted
+          unzip -o demonio-cabra-v45-payaso-fragmento5-no-drop-1_19_2.zip -d extracted
 
       - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '7.6'
 
+      - name: Encontrar proyecto
+        run: |
+          PROJECT_DIR=$(find extracted -name build.gradle -printf '%h\n' | head -n 1)
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "No se encontró build.gradle"
+            exit 1
+          fi
+          echo "PROJECT_DIR=$PROJECT_DIR" >> $GITHUB_ENV
+
       - name: Compilar mod
         run: |
-          cd extracted/demonio-cabra
+          cd "$PROJECT_DIR"
           gradle clean build \
             --no-daemon \
             --max-workers=2 \
             -Dorg.gradle.jvmargs="-Xmx4g -XX:MaxMetaspaceSize=1g"
 
-      - name: Verificar JAR
+      - name: Comprobar archivos JAR
         run: |
-          find extracted/demonio-cabra/build/libs \
-            -maxdepth 1 -name "*.jar" -type f
+          find "$PROJECT_DIR/build/libs" -maxdepth 1 -name "*.jar" -type f
+          test -n "$(find "$PROJECT_DIR/build/libs" -maxdepth 1 -name "*.jar" -type f)"
 
-      - name: Subir JAR
+      - name: Descargar JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-v45-Payaso
-          path: extracted/demonio-cabra/build/libs/*.jar
+          name: Demonio-Cabra-v45-Fragmento-5-Quilt-1.19.2
+          path: ${{ env.PROJECT_DIR }}/build/libs/*.jar
           if-no-files-found: error
