@@ -1,18 +1,15 @@
 name: Compilar Demonio Cabra 46.79
 
-"on":
-push:
-workflow_dispatch:
+on: [push, workflow_dispatch]
 
 jobs:
 build:
 runs-on: ubuntu-latest
-
 steps:
-  - name: Descargar repositorio
-    uses: actions/checkout@v4
+- name: Descargar repositorio
+uses: actions/checkout@v4
 
-  - name: Configurar Java 17
+  - name: Configurar Java
     uses: actions/setup-java@v4
     with:
       distribution: temurin
@@ -27,31 +24,27 @@ steps:
     run: |
       mkdir -p extracted
       ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
-
       if [ -z "$ZIP_FILE" ]; then
         echo "No se encontró el ZIP"
         exit 1
       fi
-
       unzip -o "$ZIP_FILE" -d extracted
 
-  - name: Encontrar proyecto
+  - name: Buscar proyecto
     run: |
       PROJECT_DIR=$(find extracted -name build.gradle -printf '%h\n' | head -n 1)
-
       if [ -z "$PROJECT_DIR" ]; then
         echo "No se encontró build.gradle"
         exit 1
       fi
-
       echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
-  - name: Compilar JAR
+  - name: Compilar
     run: |
       cd "$PROJECT_DIR"
       gradle build --no-daemon
 
-  - name: Publicar JAR
+  - name: Guardar JAR
     uses: actions/upload-artifact@v4
     with:
       name: demonio-cabra-46-79
