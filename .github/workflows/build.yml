@@ -19,20 +19,19 @@ jobs:
         run: |
           mkdir -p extracted
 
-          ZIP=$(find . -type f -name 'demonio-cabra-v46_37-pistola-animada.zip' -print -quit)
+          ZIP=$(find . -maxdepth 1 -name '*.zip' -print -quit)
 
           if [ -z "$ZIP" ]; then
-            echo "ERROR: No se encontró el archivo ZIP"
+            echo "ERROR: No se encontró el ZIP"
             exit 1
           fi
 
           unzip -o "$ZIP" -d extracted
 
-          PROJECT_FILE=$(find extracted -type f -name gradlew -print -quit)
+          PROJECT_FILE=$(find extracted -name build.gradle -print -quit)
 
           if [ -z "$PROJECT_FILE" ]; then
-            echo "ERROR: No se encontró gradlew dentro del proyecto"
-            find extracted -maxdepth 4 -type f
+            echo "ERROR: No se encontró build.gradle"
             exit 1
           fi
 
@@ -45,14 +44,16 @@ jobs:
           distribution: temurin
           java-version: '17'
 
-      - name: Preparar Gradle
-        uses: gradle/actions/setup-gradle@v4
+      - name: Instalar Gradle 7.6.4
+        run: |
+          wget -q https://services.gradle.org/distributions/gradle-7.6.4-bin.zip
+          unzip -q gradle-7.6.4-bin.zip
+          echo "$GITHUB_WORKSPACE/gradle-7.6.4/bin" >> $GITHUB_PATH
 
       - name: Compilar mod
         run: |
           cd "$PROJECT_DIR"
-          chmod +x gradlew
-          ./gradlew build --no-daemon
+          gradle build --no-daemon
 
       - name: Guardar archivo JAR
         uses: actions/upload-artifact@v4
