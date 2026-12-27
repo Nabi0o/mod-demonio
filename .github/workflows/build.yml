@@ -1,45 +1,50 @@
 name: Compilar Demonio Cabra
 
-on:
-push:
-branches: ["main"]
-workflow_dispatch:
+"on": [push, workflow_dispatch]
 
 jobs:
 build:
 runs-on: ubuntu-latest
 steps:
-- uses: actions/checkout@v4
+- name: Checkout
+uses: actions/checkout@v4
 
-  - uses: actions/setup-java@v4
+  - name: Java 17
+    uses: actions/setup-java@v4
     with:
       distribution: temurin
       java-version: '17'
-
-  - name: Instalar Gradle
-    uses: gradle/actions/setup-gradle@v4
-    with:
-      gradle-version: '7.6'
 
   - name: Descomprimir ZIP
     run: |
       mkdir -p extracted
       ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
-      test -n "$ZIP_FILE" || exit 1
+      if [ -z "$ZIP_FILE" ]; then
+        echo "No se encontró el ZIP"
+        exit 1
+      fi
       unzip -o "$ZIP_FILE" -d extracted
 
-  - name: Buscar proyecto
+  - name: Localizar proyecto
     run: |
       PROJECT_DIR=$(find extracted -name build.gradle -printf '%h\n' | head -n 1)
-      test -n "$PROJECT_DIR" || exit 1
+      if [ -z "$PROJECT_DIR" ]; then
+        echo "No se encontró build.gradle"
+        exit 1
+      fi
       echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
 
   - name: Compilar
     run: |
       cd "$PROJECT_DIR"
-      gradle build --no-daemon
+      chmod +x gradlew 2>/dev/null || true
+      if [ -f gradlew ]; then
+        ./gradlew build --no-daemon
+      else
+        gradle build --no-daemon
+      fi
 
-  - name: Publicar JAR
+  - name: Subir JAR
     uses: actions/upload-artifact@v4
     with:
       name: demonio-cabra-46-79
