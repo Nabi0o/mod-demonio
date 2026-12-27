@@ -1,8 +1,8 @@
 name: Compilar Demonio Cabra 46.79
 
-"on":
-push:
-workflow_dispatch:
+'on':
+push: {}
+workflow_dispatch: {}
 
 jobs:
 build:
@@ -18,41 +18,46 @@ steps:
       distribution: temurin
       java-version: '17'
 
-  - name: Instalar Gradle
+  - name: Configurar Gradle
     uses: gradle/actions/setup-gradle@v4
     with:
       gradle-version: '7.6'
 
-  - name: Descomprimir ZIP
+  - name: Descomprimir proyecto
     run: |
       mkdir -p extracted
       ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
 
       if [ -z "$ZIP_FILE" ]; then
-        echo "No se encontró el ZIP"
+        echo "ERROR: No se encontró el ZIP"
         exit 1
       fi
 
       unzip -o "$ZIP_FILE" -d extracted
 
-  - name: Configurar memoria de Gradle
+  - name: Verificar proyecto
+    run: |
+      test -f extracted/demonio-cabra/build.gradle
+      test -f extracted/demonio-cabra/settings.gradle
+      test -f extracted/demonio-cabra/src/main/resources/fabric.mod.json
+
+  - name: Configurar memoria
     run: |
       cd extracted/demonio-cabra
-
-      cat > gradle.properties <<'EOF'
-      org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -Dfile.encoding=UTF-8
-      org.gradle.workers.max=2
-      org.gradle.parallel=false
-      EOF
+      printf '%s\n' \
+        'org.gradle.jvmargs=-Xmx4G -XX:MaxMetaspaceSize=1G -Dfile.encoding=UTF-8' \
+        'org.gradle.workers.max=2' \
+        'org.gradle.parallel=false' \
+        > gradle.properties
 
   - name: Compilar mod
     run: |
       cd extracted/demonio-cabra
       gradle build --no-daemon --stacktrace
 
-  - name: Guardar JAR
+  - name: Publicar archivo JAR
     uses: actions/upload-artifact@v4
     with:
-      name: Demonio-Cabra-46-79-Quilt-1.19.2
+      name: Demonio-Cabra-46.79-Minecraft-1.19.2
       path: extracted/demonio-cabra/build/libs/*.jar
       if-no-files-found: error
