@@ -1,21 +1,28 @@
-name: Compilar Demonio Cabra 46.79
 
-on: push
+name: Compilar Demonio Cabra 46.106
+
+on:
+  push:
+    branches:
+      - main
+      - master
+  workflow_dispatch:
 
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
-      - name: Checkout
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Java 17
+      - name: Configurar Java 17
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
 
-      - name: Gradle
+      - name: Configurar Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '7.6'
@@ -23,30 +30,39 @@ jobs:
       - name: Descomprimir ZIP
         run: |
           mkdir -p extracted
-          ZIP=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
-          if [ -z "$ZIP" ]; then
-            echo "No se encontró el ZIP"
+
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
+
+          if [ -z "$ZIP_FILE" ]; then
+            echo "ERROR: No se encontró el ZIP"
             exit 1
           fi
-          unzip -o "$ZIP" -d extracted
+
+          unzip -o "$ZIP_FILE" -d extracted
+
+          if [ ! -f extracted/demonio-cabra/build.gradle ]; then
+            echo "ERROR: No se encontró build.gradle"
+            exit 1
+          fi
 
       - name: Configurar memoria
         run: |
           cd extracted/demonio-cabra
+
           printf '%s\n' \
             'org.gradle.jvmargs=-Xmx3G -XX:MaxMetaspaceSize=768m' \
             'org.gradle.workers.max=2' \
             'org.gradle.parallel=false' \
             > gradle.properties
 
-      - name: Compilar
+      - name: Compilar Minecraft 1.19.2 Quilt
         run: |
           cd extracted/demonio-cabra
           gradle build --no-daemon --stacktrace
 
-      - name: Descargar JAR
+      - name: Guardar JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-1.19.2-Quilt
+          name: Demonio-Cabra-46.106-Quilt-1.19.2
           path: extracted/demonio-cabra/build/libs/*.jar
           if-no-files-found: error
