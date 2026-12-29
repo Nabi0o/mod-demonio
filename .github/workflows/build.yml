@@ -1,5 +1,5 @@
 
-name: Compilar Demonio Cabra 46.162
+name: Compilar Demonio Cabra 46.168
 
 'on':
   push:
@@ -31,7 +31,7 @@ jobs:
         run: |
           mkdir -p extracted
 
-          ZIP_FILE=$(find . -maxdepth 1 -type f -name '*.zip' | head -n 1)
+          ZIP_FILE=$(find . -maxdepth 1 -type f -name 'demonio-cabra-rodar-v46_168.zip' | head -n 1)
 
           if [ -z "$ZIP_FILE" ]; then
             echo "ERROR: No se encontró el ZIP"
@@ -63,6 +63,6 @@ jobs:
       - name: Guardar JAR
         uses: actions/upload-artifact@v4
         with:
-          name: Demonio-Cabra-46.162-Quilt-1.19.2
+          name: Demonio-Cabra-46.168-Quilt-1.19.2
           path: extracted/demonio-cabra/build/libs/*.jar
           if-no-files-found: error
